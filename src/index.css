@@ -1,0 +1,99 @@
+:root {
+  color-scheme: dark;
+  --bg: #0b0e14;
+  --card: #141926;
+  --card2: #1a2132;
+  --text: #e8ecf4;
+  --muted: #8b94a7;
+  --border: #262f45;
+  --green: #2fbf71;
+  --red: #e5534b;
+  --accent: #7c5cff;
+  --gold: #f0b90b;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1020px; margin: 0 auto; padding: 24px 16px 64px; }
+a { color: #9db4ff; }
+code { background: var(--card2); padding: 1px 6px; border-radius: 4px; font-size: 0.9em; }
+button { cursor: pointer; }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.hero h1 { font-size: 2.4rem; margin: 0 0 8px; letter-spacing: -0.02em; }
+.tagline { font-size: 1.1rem; color: #c6cede; margin: 0 0 12px; }
+.devnet-badge { color: var(--muted); font-size: 0.9rem; }
+.wallet-line { font-size: 0.95rem; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; }
+.linklike { background: none; border: none; color: #9db4ff; text-decoration: underline; font-size: inherit; padding: 0; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin: 20px 0; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+.card header { display: flex; justify-content: space-between; align-items: center; }
+.sym { font-weight: 800; font-size: 1.15rem; }
+.sym.BTC { color: var(--gold); }
+.sym.SOL { color: #9945ff; }
+.strike { color: var(--muted); font-size: 0.9rem; }
+.card h2 { font-size: 1.05rem; margin: 10px 0 6px; line-height: 1.35; }
+.seed { color: var(--muted); font-size: 0.85rem; margin: 0 0 12px; }
+.prices { display: flex; gap: 18px; align-items: baseline; flex-wrap: wrap; }
+.prices .yes { color: var(--green); font-weight: 700; margin-right: 6px; }
+.prices .no { color: var(--red); font-weight: 700; margin-right: 6px; }
+.prices strong { font-size: 1.4rem; }
+.count { margin-left: auto; color: var(--muted); font-size: 0.9rem; }
+.trade { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
+.amounts { display: flex; gap: 8px; margin-bottom: 8px; }
+.amounts button { background: var(--card2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; }
+.amounts button.on { border-color: var(--accent); background: #241d4d; }
+.quotes { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.85rem; margin-bottom: 10px; flex-wrap: wrap; gap: 4px 12px; }
+.actions { display: flex; gap: 10px; }
+.actions button, .positions button, .claim { border: none; border-radius: 9px; padding: 10px 16px; font-weight: 700; color: #fff; }
+.buy-yes { background: #1d7a4c; flex: 1; }
+.buy-no { background: #8c2f2b; flex: 1; }
+.positions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 12px; font-size: 0.9rem; }
+.positions button { background: var(--card2); border: 1px solid var(--border); padding: 6px 12px; }
+.claim { background: var(--accent); }
+.msg { font-size: 0.9rem; color: #ffd479; word-break: break-word; }
+.muted { color: var(--muted); font-size: 0.85rem; }
+.card footer { margin-top: 12px; font-size: 0.85rem; }
+.wallet-line.muted { margin: 10px 0 0; }
+
+.panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin: 16px 0; }
+.panel h2 { margin: 0 0 8px; font-size: 1.15rem; }
+.panel p { line-height: 1.55; }
+.sig-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.sig { background: var(--card2); border-radius: 10px; padding: 12px; }
+.sig ul { margin: 8px 0 0; padding-left: 18px; line-height: 1.6; font-size: 0.92rem; }
+.sig em { color: var(--muted); font-style: normal; }
+
+/* --- Paper Terminal --- */
+.account { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 16px 0; }
+.stat { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+.stat span { display: block; color: var(--muted); font-size: 0.8rem; margin-bottom: 4px; }
+.stat strong { font-size: 1.05rem; }
+.cooloff { background: #3d2a10; border: 1px solid #8a6d1b; color: #ffd479; border-radius: 10px; padding: 10px 14px; font-size: 0.95rem; }
+.sig-badge { margin-left: 8px; font-size: 0.75rem; font-weight: 800; padding: 3px 8px; border-radius: 20px; vertical-align: middle; }
+.sig-badge.long { background: #1d7a4c; color: #fff; }
+.sig-badge.short { background: #8c2f2b; color: #fff; }
+.sig-badge.none { background: var(--card2); color: var(--muted); border: 1px solid var(--border); }
+.sig-lines { margin: 8px 0 0; padding-left: 18px; line-height: 1.6; font-size: 0.92rem; }
+.sig-lines em { color: var(--muted); font-style: normal; }
+.plan { display: flex; flex-direction: column; gap: 4px; background: var(--card2); border-radius: 10px; padding: 10px 12px; margin: 12px 0; font-size: 0.92rem; }
+.practice-label { margin: 12px 0 6px; }
+.practice { background: var(--card2); color: var(--text); border: 1px solid var(--border); border-radius: 9px; padding: 10px 16px; font-weight: 700; flex: 1; }
+.pos { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
+.pos-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.pos-head .yes, .pos-head .no { font-weight: 800; }
+.pos-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 6px 14px; font-size: 0.9rem; margin-bottom: 8px; }
+.pos-grid em { color: var(--muted); font-style: normal; }
+.tps { display: flex; gap: 10px; flex-wrap: wrap; font-size: 0.9rem; margin-bottom: 8px; }
+.tps .hit { color: var(--green); font-weight: 700; }
+.close-now { background: var(--card2); color: var(--text); border: 1px solid var(--border); border-radius: 9px; padding: 8px 14px; font-weight: 700; }
+.curve { width: 100%; height: auto; display: block; }
+.curve .baseline { stroke: var(--border); stroke-dasharray: 4 4; }
+.curve polyline.up, .curve circle.up { stroke: var(--green); fill: none; }
+.curve polyline.down, .curve circle.down { stroke: var(--red); fill: none; }
+.curve circle.up, .curve circle.down { fill: var(--bg); }
+.table-wrap { overflow-x: auto; }
+.journal { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.journal th, .journal td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.journal th { color: var(--muted); font-weight: 600; }

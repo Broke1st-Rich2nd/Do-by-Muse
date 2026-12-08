@@ -1,0 +1,16 @@
+=== PoW test run started 2026-12-06T09:29:49Z ===
+Command: devnet-pow -u dev mine -d 3 --reward 0.02 --no-infer -t 5000000000 (150s cap)
+Error: airdrop request failed. This can happen when the rate limit is reached.
+
+Caused by:
+    airdrop request failed. This can happen when the rate limit is reached.
+
+=== VERDICT 2026-12-06T09:31Z ===
+Miner exited immediately: empty wallet triggers a 1 SOL RPC request_airdrop at
+startup (cli/src/main.rs:271-273) and the public RPC airdrop is closed (410).
+Independently, the 0.02-SOL faucet it targets (6yvwhesLJeE8fNWviosRoUtBP3VFUXE7SEhSP9fFRJ3Z)
+holds 0 lamports on-chain (verified via get-all-faucets AND direct RPC getBalance,
+slot 530058407). Only funded faucets: d2 @ 0.0000001 SOL/claim (0.9997 SOL balance,
+reward < tx fee) and d5 @ 0.019 (0.0009 SOL balance, < 1 reward). Builder wallet
+balance still 0 SOL (slot 530058707). PoW route INFEASIBLE — no hashrate could be
+measured because mining never starts. No markets created.

@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+*.local
+devnet-wallet.json
+*-wallet.json
+**/devnet-wallet.json
+scripts/devnet-wallet.json
+scripts/*.wallet.json
+.DS_Store
+tsconfig.tsbuildinfo
