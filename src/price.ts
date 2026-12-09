@@ -1,6 +1,13 @@
 /**
  * SignalMarkets Paper Terminal — public price feeds (no keys).
  *
+ * LONG TAIL (Dec 9, 2026): CoinGecko is now the CORE price feed — see
+ * src/coingecko.ts. The terminal's live price comes from CoinGecko's
+ * /coins/markets (Analyst key when VITE_COINGECKO_API_KEY is set, public
+ * demo otherwise); this module's Binance spot feed is the FALLBACK
+ * price source, and Binance 30m klines still supply the signal candles
+ * (CoinGecko free market_chart is hourly/daily, not 30m).
+ *
  * Browser feed is Binance SPOT (data-api.binance.vision): its public
  * endpoints send `Access-Control-Allow-Origin: *`, so a static frontend
  * can call them directly. Verified live Dec 6, 2026.

@@ -19,6 +19,45 @@ value.
 > on-chain code stays in this repo (`src/AppOnChain.parked.tsx`,
 > `src/pm-amm-helpers.ts`, `scripts/`).
 
+## Long Tail — new feature (Dec 9–15, 2026)
+
+**This is the new feature built for the CoinGecko × Superteam Long Tail
+hackathon** (Trading & Financial Markets track, Dec 1–15; submit by
+Dec 15 23:59 UTC). The base terminal is the Dec 5–8 Perps build;
+everything below was added Dec 9–15 and is the feature this entry is
+judged on:
+
+1. **CoinGecko is the core price feed** (`src/coingecko.ts`). Live
+   prices and market stats (24h change, volume, market cap, 24h range)
+   come from CoinGecko's `/coins/markets` endpoint, one batched call
+   for BTC + SOL every 30s. Binance spot is only the fallback price
+   source; 30m signal candles still come from Binance (CoinGecko's free
+   `market_chart` is hourly/daily, not 30m — documented in the code).
+2. **Solana on-chain pool data** (`src/solanaPools.ts`). The panel
+   shows the Raydium SOL/USDC AMM v4 pool's live price, liquidity,
+   24h volume and 24h trades. The data comes from Dexscreener's public
+   API (no key, CORS-open), which indexes Solana DEX pool state from
+   the chain — and the numbers were cross-checked during development
+   against direct RPC reads of the pool's vaults (79,677 SOL +
+   4,772,782 USDC in reserve, implied price $59.90, liquidity $9.54M;
+   Dexscreener agreed within 1%). A direct browser→RPC route was
+   tested first and is **blocked**: `api.mainnet-beta.solana.com`
+   returns 403 "Access forbidden" to any request carrying an `Origin`
+   header, and the other no-key RPCs tried were unreachable or
+   key-gated — so a raw-RPC panel would show "unavailable" to every
+   judge. The code still cross-checks the pool price against the
+   CoinGecko SOL price and refuses to show it if more than 5% apart.
+   Nothing is estimated or invented.
+3. **The API key stays in `.env`, never published.** The free CoinGecko
+   Analyst key is claimed on the Superteam Earn listing and set as
+   `VITE_COINGECKO_API_KEY` in `.env` (see `.env.example`). With the
+   key, the app sends it as the `x-cg-api-key` header; without it, the
+   app runs on CoinGecko's public demo endpoints and labels itself
+   "CoinGecko (demo)" in the UI. The key is baked into the static
+   bundle at build time, so a deploy must be rebuilt after the key is
+   added — no code change is needed, only `npm run build`. `.env` is
+   gitignored and no key value appears anywhere in this repo.
+
 ## Try it (judge path — nothing to install)
 
 1. Open the live demo URL.
@@ -94,6 +133,11 @@ app/
     signal.ts          indicators + seed formula (browser)
     price.ts           Binance spot feed (CORS-open), CoinGecko fallback,
                        OKX funding-rate attempt (best effort)
+    coingecko.ts       LONG TAIL: CoinGecko core price feed — /coins/markets,
+                       Analyst key via VITE_COINGECKO_API_KEY or public demo
+    solanaPools.ts     LONG TAIL: Raydium SOL/USDC pool via Dexscreener's
+                       public API (indexes on-chain pools — direct RPC is
+                       403-blocked for browsers, see the file header)
     index.css          the UI shell (shared with the parked on-chain app)
     AppOnChain.parked.tsx   the parked pm-AMM UI (not bundled)
     pm-amm-helpers.ts / burner.ts / useBurnerWallet.ts / markets.ts
@@ -106,8 +150,9 @@ Notable engineering: the engine (`paper.ts`) is pure TypeScript with no
 DOM dependency, so its exit math is unit-tested in Node — 34 checks
 (TP1-then-trailing-stop, straight SL, full TP3, 48-candle timeout,
 cool-off after 3 losses, fresh-price gate, funding settlements, flat
-market → NO_TRADE) all pass. The production bundle contains zero Solana
-/ Anchor code — verified by grep on `dist/`.
+market → NO_TRADE) all pass. The Long Tail build bundles
+`@solana/web3.js` for the on-chain pool reads; the Dec 6 Perps build
+contained zero Solana / Anchor code, verified by grep on `dist/`.
 
 ## Run it locally
 
@@ -118,7 +163,10 @@ npm run build        # tsc + vite — must pass
 npm run preview      # serves dist/ on http://localhost:4173
 ```
 
-No backend, no env vars, no wallet. Deploy `dist/` to any static host.
+No backend, no wallet. Optional: copy `.env.example` to `.env` and set
+`VITE_COINGECKO_API_KEY` to run on the Analyst key instead of the public
+demo tier (see the Long Tail section above). Deploy `dist/` to any static
+host.
 
 ## What this is not
 

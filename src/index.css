@@ -65,6 +65,10 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .sig ul { margin: 8px 0 0; padding-left: 18px; line-height: 1.6; font-size: 0.92rem; }
 .sig em { color: var(--muted); font-style: normal; }
 
+.cg-line { margin: 2px 0 0; }
+.cg-line .yes { color: var(--green); font-weight: 700; }
+.cg-line .no { color: var(--red); font-weight: 700; }
+
 /* --- Paper Terminal --- */
 .account { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 16px 0; }
 .stat { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }

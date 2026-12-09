@@ -43,8 +43,8 @@ needs no faucet at all. The signal system, the UI shell and the rules are
 the same; only the venue changed.
 
 ## Links
-- Live demo: [DEPLOYED URL]
-- GitHub repo: [PUBLIC REPO URL]
+- Live demo: https://do-by-muse.vercel.app (deployed 2026-12-08 10:34 WIB, Vercel project do-by-muse, branch master, commit 6591634; verified live: renders SignalMarkets Paper Terminal with live BTC/SOL prices)
+- GitHub repo: https://github.com/Broke1st-Rich2nd/Do-by-Muse
 - Demo video: [VIDEO URL, under 3 min — see VIDEO-SCRIPT.md]
 
 ## What was built during the hackathon
@@ -65,7 +65,7 @@ Ditya Harry Alitprakoso ([GitHub Broke1st-Rich2nd]) + GARONG (AI agent
 build support). One submission, solo builder.
 
 ## Checklist before submitting
-- [ ] Live demo URL deployed and loads with no wallet installed
+- [x] Live demo URL deployed and loads with no wallet installed (https://do-by-muse.vercel.app, verified 2026-12-08 10:34 WIB)
 - [ ] Demo: open a signal trade (or a practice trade) and show the
       journal + equity curve updating
 - [ ] Demo video recorded (< 3 min) and linked

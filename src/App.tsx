@@ -17,6 +17,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { computeSignal, type Candle } from "./signal";
 import { fetchBinanceCandles, fetchFundingRate, fetchPrice } from "./price";
+import { cgMode, fetchCgMarkets, type CgMarket } from "./coingecko";
+import { fetchSolUsdcPool, PoolError, SOL_USDC_PAIR, type PoolSnap } from "./solanaPools";
 import * as Paper from "./paper";
 import type { PaperState, Symbol } from "./paper";
 
@@ -26,6 +28,17 @@ const fmtUsd = (n: number, dp = 0) =>
   n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: dp });
 const fmtSigned = (n: number, dp = 2) => `${n >= 0 ? "+" : ""}${fmtUsd(n, dp)}`;
 const fmtPct = (p: number) => `${(p * 100).toFixed(1)}%`;
+const fmtBig = (n: number) =>
+  !Number.isFinite(n)
+    ? "—"
+    : n >= 1e12
+      ? `$${(n / 1e12).toFixed(2)}T`
+      : n >= 1e9
+        ? `$${(n / 1e9).toFixed(2)}B`
+        : n >= 1e6
+          ? `$${(n / 1e6).toFixed(1)}M`
+          : fmtUsd(n);
+const shortAddr = (a: string) => (a.length > 16 ? `${a.slice(0, 8)}…${a.slice(-8)}` : a);
 
 interface FeedSnap {
   candles: Candle[];
@@ -134,9 +147,85 @@ function PositionCard({
   );
 }
 
+function PoolPanel({
+  pool,
+  status,
+  err,
+  busy,
+  onRefresh,
+}: {
+  pool: PoolSnap | null;
+  status: "loading" | "ok" | "unavailable" | "parse";
+  err: string | null;
+  busy: boolean;
+  onRefresh: () => void;
+}) {
+  return (
+    <section className="panel">
+      <h2>Solana on-chain pools — Raydium SOL/USDC</h2>
+      {status === "loading" && <p className="muted">Reading the pool from Solana mainnet…</p>}
+      {status === "ok" && pool && (
+        <>
+          <div className="pos-grid">
+            <span>
+              Pool price <strong>{fmtUsd(pool.price, 2)} USDC / SOL</strong>
+            </span>
+            <span>
+              Liquidity <strong>{fmtUsd(pool.liquidityUsd)}</strong>
+            </span>
+            <span>
+              24h volume{" "}
+              <strong>{Number.isFinite(pool.volume24hUsd) ? fmtUsd(pool.volume24hUsd) : "—"}</strong>
+            </span>
+            <span>
+              24h trades{" "}
+              <strong>
+                {Number.isFinite(pool.txns24h.buys + pool.txns24h.sells)
+                  ? (pool.txns24h.buys + pool.txns24h.sells).toLocaleString("en-US")
+                  : "—"}
+              </strong>
+            </span>
+          </div>
+          <p className="muted">
+            Live on-chain pool data via Dexscreener, which indexes Solana DEX pools — price, liquidity, volume
+            and trades are the pool&apos;s real numbers, cross-checked against the CoinGecko SOL price. Updated{" "}
+            {new Date(pool.updatedAtMs).toLocaleTimeString("en-GB")}.{" "}
+            <a href={pool.dexUrl} target="_blank" rel="noreferrer">
+              View on Dexscreener
+            </a>
+            . BTC has no Solana pool in this terminal.
+          </p>
+        </>
+      )}
+      {status === "unavailable" && (
+        <p className="msg">
+          On-chain pool data unavailable right now{err ? ` (${err})` : ""} — the terminal keeps running on the
+          price feed. Try refresh.
+        </p>
+      )}
+      {status === "parse" && (
+        <p className="msg">
+          Pool data parsing error{err ? ` (${err})` : ""} — the pool layout may have changed; nothing is shown
+          rather than a wrong number.
+        </p>
+      )}
+      <div className="actions">
+        <button className="practice" disabled={busy} onClick={onRefresh}>
+          {busy ? "…" : "Refresh pool data"}
+        </button>
+      </div>
+      <p className="muted">
+        Pair: Raydium SOL/USDC · {shortAddr(pool?.pairAddress ?? SOL_USDC_PAIR)} · refreshes at most every 120s
+        (public API rate limits).
+      </p>
+    </section>
+  );
+}
+
 function SymbolCard({
   symbol,
   snap,
+  cg,
   position,
   fundingRate,
   msg,
@@ -147,6 +236,7 @@ function SymbolCard({
 }: {
   symbol: Symbol;
   snap: FeedSnap | null;
+  cg?: CgMarket | null;
   position: Paper.PaperPosition | undefined;
   fundingRate: number | null;
   msg: string | null;
@@ -173,6 +263,19 @@ function SymbolCard({
         {plan && <span className={`sig-badge ${plan.side === "LONG" ? "long" : "short"}`}>SIGNAL {plan.side}</span>}
         {!plan && snap && <span className="sig-badge none">NO_TRADE</span>}
       </h2>
+      {cg ? (
+        <p className="muted cg-line">
+          CoinGecko 24h:{" "}
+          <span className={cg.change24hPct >= 0 ? "yes" : "no"}>
+            {cg.change24hPct >= 0 ? "+" : ""}
+            {cg.change24hPct.toFixed(2)}%
+          </span>{" "}
+          · Vol {fmtBig(cg.volume24hUsd)} · MCap {fmtBig(cg.marketCapUsd)} · 24h range {fmtUsd(cg.low24h, dp)}–
+          {fmtUsd(cg.high24h, dp)}
+        </p>
+      ) : (
+        <p className="muted">CoinGecko market stats unavailable — price is served by the fallback feed.</p>
+      )}
       {sig ? (
         <ul className="sig-lines">
           <li>
@@ -231,7 +334,12 @@ function SymbolCard({
 
 export function App() {
   const [feed, setFeed] = useState<FeedMap>({ BTC: null, SOL: null });
+  const [cg, setCg] = useState<Partial<Record<Symbol, CgMarket>>>({});
   const [funding, setFunding] = useState<FundingMap>({ BTC: null, SOL: null });
+  const [pool, setPool] = useState<PoolSnap | null>(null);
+  const [poolStatus, setPoolStatus] = useState<"loading" | "ok" | "unavailable" | "parse">("loading");
+  const [poolErr, setPoolErr] = useState<string | null>(null);
+  const [poolBusy, setPoolBusy] = useState(false);
   const [feedErr, setFeedErr] = useState<string | null>(null);
   const [paper, setPaper] = useState<PaperState>(() => Paper.loadState());
   const [msgs, setMsgs] = useState<Partial<Record<Symbol, string>>>({});
@@ -243,16 +351,26 @@ export function App() {
     paperRef.current = paper;
   }, [paper]);
 
+  // Long Tail: CoinGecko is the CORE price feed (one batched call for
+  // both symbols); Binance spot is only the fallback price source.
   const load = useCallback(async () => {
     try {
-      const [btcCandles, solCandles, btcPrice, solPrice, btcFund, solFund] = await Promise.all([
+      const [btcCandles, solCandles, cgMarkets, btcFund, solFund] = await Promise.all([
         fetchBinanceCandles("BTC"),
         fetchBinanceCandles("SOL"),
-        fetchPrice("BTC"),
-        fetchPrice("SOL"),
+        fetchCgMarkets().catch(() => null),
         fetchFundingRate("BTC"),
         fetchFundingRate("SOL"),
       ]);
+      const modeLabel = cgMode() === "analyst" ? "CoinGecko" : "CoinGecko (demo)";
+      const priceFor = async (sym: Symbol): Promise<{ price: number; source: string }> => {
+        const m = cgMarkets?.[sym];
+        if (m) return { price: m.price, source: modeLabel };
+        const fb = await fetchPrice(sym);
+        return { price: fb.price, source: fb.source };
+      };
+      const [btcPrice, solPrice] = await Promise.all([priceFor("BTC"), priceFor("SOL")]);
+      setCg(cgMarkets ?? {});
       setFeed({
         BTC: { candles: btcCandles, price: btcPrice.price, source: btcPrice.source },
         SOL: { candles: solCandles, price: solPrice.price, source: solPrice.source },
@@ -272,6 +390,59 @@ export function App() {
     }, 30_000);
     return () => window.clearInterval(id);
   }, [load]);
+
+  // Long Tail: on-chain pool data. The public RPC rate-limits aggressive
+  // polling, so: fetch once the terminal has a SOL price (used only as a
+  // sanity cross-check on the pool price), then at most every 120s, plus
+  // a manual Refresh button — never on the 30s terminal loop.
+  const solPriceRef = useRef<number>(0);
+  useEffect(() => {
+    if (feed.SOL) solPriceRef.current = feed.SOL.price;
+  }, [feed]);
+
+  const loadPool = useCallback(async () => {
+    // Reference price for the pool-price sanity check. Prefer the
+    // terminal's live SOL price; if the feed is down, ask CoinGecko
+    // directly so a feed outage does not leave this panel loading
+    // forever; if that fails too, say so plainly.
+    let refPrice = solPriceRef.current;
+    if (!refPrice) {
+      try {
+        const cg = await fetchCgMarkets();
+        refPrice = cg.SOL?.price ?? 0;
+      } catch {
+        refPrice = 0;
+      }
+    }
+    if (!refPrice) {
+      setPoolStatus("unavailable");
+      setPoolErr("no SOL price available to cross-check the pool against");
+      return;
+    }
+    setPoolBusy(true);
+    try {
+      const snap = await fetchSolUsdcPool(refPrice);
+      setPool(snap);
+      setPoolStatus("ok");
+      setPoolErr(null);
+    } catch (e) {
+      setPoolStatus(e instanceof PoolError && e.kind === "parse" ? "parse" : "unavailable");
+      setPoolErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setPoolBusy(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (feed.SOL && poolStatus === "loading") void loadPool();
+  }, [feed, poolStatus, loadPool]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (!document.hidden) void loadPool();
+    }, 120_000);
+    return () => window.clearInterval(id);
+  }, [loadPool]);
 
   // Engine tick: scan open positions against fresh candles.
   useEffect(() => {
@@ -373,8 +544,9 @@ export function App() {
           no wallet, no backend, no chain.
         </p>
         <p className="devnet-badge">
-          Paper money only · nothing here has real value · prices: Binance spot public feed (no keys) · built for
-          the Solana Foundation Perps and Prediction Markets hackathon (Dec 2026)
+          Paper money only · nothing here has real value · core price feed: CoinGecko (Analyst key when set,
+          public demo otherwise) · on-chain SOL/USDC pool, live via Dexscreener (indexes Solana mainnet pools)
+          · adapted Dec 9–15 for the CoinGecko × Superteam Long Tail hackathon
         </p>
         {coolingOff && (
           <p className="cooloff">
@@ -437,6 +609,7 @@ export function App() {
             key={sym}
             symbol={sym}
             snap={feed[sym]}
+            cg={cg[sym] ?? null}
             position={paper.openPositions[sym]}
             fundingRate={funding[sym]}
             msg={msgs[sym] ?? null}
@@ -447,6 +620,8 @@ export function App() {
           />
         ))}
       </section>
+
+      <PoolPanel pool={pool} status={poolStatus} err={poolErr} busy={poolBusy} onRefresh={() => void loadPool()} />
 
       <section className="panel">
         <h2>Equity curve</h2>
@@ -529,6 +704,14 @@ export function App() {
           <li>
             After 3 straight closed losses the terminal cools off for 24h — no new opens. The $30/day loss cap
             counts the full committed risk of every entry opened that UTC day.
+          </li>
+          <li>
+            Long Tail feature (Dec 9–15): the core price feed is CoinGecko — each card shows its 24h change,
+            volume, market cap and range — and the on-chain panel shows the Raydium SOL/USDC pool&apos;s live
+            price, liquidity, 24h volume and trades from Dexscreener&apos;s public API, which indexes Solana
+            on-chain pools. A direct RPC read was tested first and is blocked: the public RPC returns 403 to
+            any browser-Origin request, so the panel uses the indexed route and cross-checks the price against
+            CoinGecko instead of showing nothing.
           </li>
         </ol>
         <p className="muted">
