@@ -1,8 +1,11 @@
 # SignalMarkets — Perp Paper Terminal (BTC/SOL)
 
 A perp paper-trading terminal for BTC and SOL, driven by a real
-signal system, built for the Solana Foundation **Perps and Prediction
-Markets hackathon** (Dec 2026).
+signal system. The base terminal was built for the Solana Foundation
+**Perps and Prediction Markets hackathon** (Dec 2026); this repo is
+entered in the CoinGecko × Superteam **Long Tail** hackathon (Trading
+& Financial Markets track, Dec 1–15, 2026) — see the Long Tail section
+below for the new feature this entry is judged on.
 
 **The idea:** the same v2 signal rules behind a live $1,000
 paper-trading simulator — 30m candles, EMA50 trend, EMA9/EMA21 momentum,
@@ -58,6 +61,47 @@ judged on:
    added — no code change is needed, only `npm run build`. `.env` is
    gitignored and no key value appears anywhere in this repo.
 
+## How CoinGecko API is used
+
+CoinGecko is the core price feed of this terminal — not a badge on the
+side. Market data by CoinGecko.
+
+- **Live prices and market stats** (`src/coingecko.ts`): one batched
+  call to `/coins/markets` for BTC + SOL every 30 seconds returns the
+  price, 24h change, 24h volume, market cap and 24h high/low. Every
+  symbol card shows the price with a `(CoinGecko)` source label and a
+  `CoinGecko 24h:` line with those stats. If the call fails, the card
+  falls back to Binance spot and says so — the price is never faked.
+- **Analyst key**: with `VITE_COINGECKO_API_KEY` set, the app sends it
+  as the `x-cg-api-key` header (Analyst plan, higher limits); without
+  it, the same public endpoints run in demo mode and the UI labels
+  itself "CoinGecko (demo)".
+- **Cross-check**: the Solana pool price is refused if it is more than
+  5% away from the CoinGecko SOL price, so a bad pool read can never
+  show a wrong price next to the CoinGecko one.
+
+## How Solana is used
+
+- **Live on-chain pool data** (`src/solanaPools.ts`): the panel shows
+  the Raydium SOL/USDC AMM v4 pool on Solana mainnet — live price,
+  liquidity, 24h volume and 24h trades, refreshed on demand (at most
+  every 120s, public API rate limits) with a manual Refresh button.
+- **Data path**: the panel reads Dexscreener's public API, which
+  indexes Solana mainnet DEX pool state from the chain. During
+  development the numbers were cross-checked against direct RPC reads
+  of the pool's vaults (79,677 SOL + 4,772,782 USDC in reserve, implied
+  price $59.90, liquidity $9.54M; Dexscreener agreed within 1%). A
+  direct browser→RPC route was tested first and is blocked:
+  `api.mainnet-beta.solana.com` returns 403 "Access forbidden" to any
+  request carrying an `Origin` header — so a raw-RPC panel would show
+  "unavailable" to every judge. The code documents this in the file
+  header.
+- **Paper trading is off-chain**: the $1,000 pot is virtual, state is
+  local to the visitor's browser, no wallet is connected and no
+  transaction is ever sent. The parked pm-AMM program from the Perps
+  track (`src/AppOnChain.parked.tsx`, `scripts/`) is not part of what a
+  judge runs here.
+
 ## Try it (judge path — nothing to install)
 
 1. Open the live demo URL.
@@ -73,6 +117,16 @@ judged on:
 5. The journal, equity curve and score (wins, TP1-first hits, loss
    streak) update live. State persists in your browser; **Reset pot**
    starts over at $1,000.
+
+## Screenshots
+
+From the live demo, Dec 9, 2026:
+
+![BTC and SOL cards with CoinGecko 24h stats and signal lines](docs/screenshots/01-cards-coingecko.png)
+
+![Solana on-chain pools — Raydium SOL/USDC panel](docs/screenshots/02-solana-pool.png)
+
+![Equity curve and trade journal after a closed practice trade](docs/screenshots/03-journal-equity.png)
 
 ## The signal (the whole point)
 
@@ -151,8 +205,9 @@ DOM dependency, so its exit math is unit-tested in Node — 34 checks
 (TP1-then-trailing-stop, straight SL, full TP3, 48-candle timeout,
 cool-off after 3 losses, fresh-price gate, funding settlements, flat
 market → NO_TRADE) all pass. The Long Tail build bundles
-`@solana/web3.js` for the on-chain pool reads; the Dec 6 Perps build
-contained zero Solana / Anchor code, verified by grep on `dist/`.
+`@solana/web3.js` for the on-chain pool reads; the Dec 6 Perps build's
+shipped bundle contained zero Solana / Anchor code, verified by grep on
+`dist/` (the parked pm-AMM code lives in the repo but was never bundled).
 
 ## Run it locally
 
@@ -178,11 +233,10 @@ host.
   browser. No secret belongs in this repo — `scripts/devnet-wallet.json`
   is gitignored and the key is 0600 on disk.
 
-## Submission
+## Submission — Long Tail (CoinGecko × Superteam)
 
-- Hackathon: Solana Foundation Perps and Prediction Markets, submissions
-  close Tue Dec 8 2026 16:00 ET (Wed Dec 9 04:00 WIB).
-- Main track $50,000 (1st $9,900, 6 places). The pm-AMM bounty no longer
-  applies — the terminal uses no pm-AMM markets (see PIVOT-NOTE.md).
-- Submit: GitHub repo + live demo URL + video (see `VIDEO-SCRIPT.md`,
-  `SUBMISSION-DRAFT.md`).
+- Track: Trading & Financial Markets. Submit by Dec 15, 2026 23:59 UTC.
+- Live demo: https://do-by-muse-git-long-tail-mr-will2k.vercel.app/
+- Repo: https://github.com/Broke1st-Rich2nd/Do-by-Muse (branch `long-tail`)
+- Demo video (80 seconds): https://youtu.be/UfcrSnW6p9Y
+- Market data by CoinGecko.
